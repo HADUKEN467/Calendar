@@ -7,5 +7,16 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"
-    volumes:
-      - .:/app
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: sync+restart
+          path: ./templates
+          target: /app/templates
+        - action: sync+restart
+          path: ./main.py
+          target: /app/main.py
+        - action: rebuild
+          path: requirements.txt
