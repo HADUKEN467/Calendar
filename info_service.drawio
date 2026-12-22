@@ -1,0 +1,86 @@
+<mxfile host="Electron">
+  <diagram name="Страница-1" id="N9Y0gVrK57NcRo1-HKaJ">
+    <mxGraphModel dx="858" dy="522" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-8" edge="1" parent="1" source="pv-aC-lyTeMxq2HMXzmU-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="pv-aC-lyTeMxq2HMXzmU-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-14" edge="1" parent="1" source="pv-aC-lyTeMxq2HMXzmU-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="pv-aC-lyTeMxq2HMXzmU-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-1" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;" value="PostreSQL" vertex="1">
+          <mxGeometry height="100" width="91" x="369.5" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Сервис &lt;br&gt;объявления&lt;br&gt;событий" vertex="1">
+          <mxGeometry height="60" width="120" x="355" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-4" edge="1" parent="1" source="pv-aC-lyTeMxq2HMXzmU-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="pv-aC-lyTeMxq2HMXzmU-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-6" edge="1" parent="1" source="pv-aC-lyTeMxq2HMXzmU-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="pv-aC-lyTeMxq2HMXzmU-2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="415" y="250" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-11" edge="1" parent="1" source="pv-aC-lyTeMxq2HMXzmU-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="pv-aC-lyTeMxq2HMXzmU-10">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="375" y="210" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-7" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;shapeInside=1;fixedSize=1;" value="Веб-компонент&lt;br&gt;(Календарь событий + фильтр)" vertex="1">
+          <mxGeometry height="60" width="160" x="610" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-9" edge="1" parent="1" source="pv-aC-lyTeMxq2HMXzmU-15" style="endArrow=none;dashed=1;html=1;rounded=0;defaultLabelBackgroundColor=page;labelPadding=0 4;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pv-aC-lyTeMxq2HMXzmU-7" value="">
+          <mxGeometry height="50" relative="1" width="50" x="-0.0507" as="geometry">
+            <Array as="points">
+              <mxPoint x="690" y="190" />
+            </Array>
+            <mxPoint x="455" y="210" as="sourcePoint" />
+            <mxPoint x="450" y="290" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;" value="Веб-страница&lt;br&gt;(История событий)" vertex="1">
+          <mxGeometry height="60" width="120" x="80" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-15" parent="1" style="sketch=0;outlineConnect=0;gradientColor=none;fontColor=#545B64;strokeColor=none;fillColor=#879196;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=12;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.illustration_users;pointerEvents=1;labelPerimeter=1;" value="Клиенты" vertex="1">
+          <mxGeometry height="100" width="100" x="365" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
+          <mxGeometry height="610" width="730" x="60" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-17" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Легенда:" vertex="1">
+          <mxGeometry height="30" width="60" x="60" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=none;dashed=1;dashPattern=8 8;" value="" vertex="1">
+          <mxGeometry height="40" width="60" x="70" y="780" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&amp;nbsp;docker-контейнер" vertex="1">
+          <mxGeometry height="30" width="220" x="80" y="785" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-20" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <Array as="points">
+              <mxPoint x="100" y="850" />
+            </Array>
+            <mxPoint x="70" y="850" as="sourcePoint" />
+            <mxPoint x="130" y="850" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-22" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="изменение/получение данных" vertex="1">
+          <mxGeometry height="30" width="220" x="120" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-23" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="70" y="880" as="sourcePoint" />
+            <mxPoint x="130" y="880" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pv-aC-lyTeMxq2HMXzmU-25" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="взамодействие с объектом без прямого доступа к данным" vertex="1">
+          <mxGeometry height="30" width="330.5" x="140" y="860" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
