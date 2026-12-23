@@ -1,10 +1,1087 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Страница</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Календарь</title>
+<style>
+  :root{
+    --bg:#f6f8fc;
+    --surface:#fff;
+    --line:#e1e5ea;
+    --text:#1f1f1f;
+    --muted:#5f6368;
+    --event:#7986cb;
+    --event-text:#fff;
+    --today:#1a73e8;
+    --pill:#e9eef6;
+    --popup-shadow:0 4px 16px rgba(60,64,67,.25);
+    --radius:16px;
+    --ease:cubic-bezier(.2,.8,.2,1);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+  }
+  *{box-sizing:border-box}
+  html,body{
+    height:100%;
+    min-height:0;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  body{
+    margin:0;
+    font-family:Roboto,"Segoe UI",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important}
+  }
+
+  /* ===== Верхняя панель ===== */
+  .topbar{
+    flex:0 0 auto;
+    display:flex;align-items:center;gap:12px;
+    padding:10px 16px;background:var(--bg);
+    height:64px;
+  }
+  .btn-today{
+    border:1px solid #c4c7c5;background:var(--surface);
+    border-radius:999px;padding:8px 18px;font-size:14px;color:var(--text);
+    transition:background .18s var(--ease), transform .12s var(--ease), box-shadow .18s var(--ease);
+  }
+  .btn-today:hover{background:#f1f3f4;box-shadow:0 1px 3px rgba(60,64,67,.15)}
+  .btn-today:active{transform:scale(.95)}
+  .nav-arrows{display:flex;gap:2px}
+  .icon-btn{
+    border:none;background:transparent;border-radius:50%;
+    width:36px;height:36px;display:grid;place-items:center;
+    color:var(--muted);font-size:18px;
+    transition:background .18s var(--ease), transform .12s var(--ease), color .18s var(--ease);
+  }
+  .icon-btn:hover{background:#e8eaed;color:#1f1f1f}
+  .icon-btn:active{transform:scale(.88)}
+  .title-wrap{position:relative;display:flex;align-items:center;gap:4px}
+  .date-title{
+    font-size:20px;font-weight:400;padding:6px 10px;border-radius:8px;
+    border:none;background:transparent;color:var(--text);
+    display:flex;align-items:center;gap:6px;
+    transition:background .18s var(--ease), transform .12s var(--ease);
+  }
+  .date-title:hover{background:#e8eaed}
+  .date-title:active{transform:scale(.97)}
+  .date-title .arrow{transition:transform .25s var(--ease)}
+  .date-title.open .arrow{transform:rotate(180deg)}
+  .spacer{flex:1}
+  .view-btn{
+    border:1px solid #c4c7c5;background:var(--surface);
+    border-radius:999px;padding:8px 18px;font-size:14px;
+    display:flex;align-items:center;gap:8px;
+    transition:background .18s var(--ease), transform .12s var(--ease), box-shadow .18s var(--ease);
+  }
+  .view-btn:hover{background:#f1f3f4;box-shadow:0 1px 3px rgba(60,64,67,.15)}
+  .view-btn:active{transform:scale(.95)}
+  .view-btn .arrow{transition:transform .25s var(--ease)}
+  .view-btn.open .arrow{transform:rotate(180deg)}
+
+  /* ===== Выпадающие меню ===== */
+  .dropdown, .mini-calendar{
+    position:absolute;top:100%;margin-top:6px;
+    background:var(--surface);border-radius:12px;
+    box-shadow:var(--popup-shadow);
+    z-index:40;
+    opacity:0;
+    visibility:hidden;
+    transform:translateY(-6px) scale(.97);
+    transform-origin:top center;
+    transition:
+      opacity .2s var(--ease-out),
+      transform .25s var(--ease-out),
+      visibility 0s linear .25s;
+  }
+  .dropdown{right:0;padding:8px 0;min-width:160px}
+  .mini-calendar{left:0;padding:16px;width:300px;border-radius:16px}
+  .dropdown.open, .mini-calendar.open{
+    opacity:1;
+    visibility:visible;
+    transform:translateY(0) scale(1);
+    transition:
+      opacity .2s var(--ease-out),
+      transform .25s var(--ease-out),
+      visibility 0s;
+  }
+  .dropdown-item{
+    padding:10px 20px;font-size:14px;color:var(--text);
+    cursor:pointer;white-space:nowrap;
+    transition:background .16s var(--ease), padding-left .2s var(--ease);
+  }
+  .dropdown-item:hover{background:#f1f3f4;padding-left:24px}
+  .dropdown-item:active{background:#e8eaed}
+
+  /* ===== Основная область ===== */
+  .main{
+    flex:1;
+    min-height:0;
+    padding:0 16px 16px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .calendar-surface{
+    background:var(--surface);
+    border-radius:var(--radius);
+    box-shadow:0 1px 2px rgba(60,64,67,.1);
+    overflow:auto;
+    position:relative;
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  .calendar-surface.view-enter{
+    animation:viewEnter .32s var(--ease-out) both;
+  }
+  @keyframes viewEnter{
+    from{opacity:0; transform:translateY(6px)}
+    to{opacity:1; transform:none}
+  }
+
+  /* ===== Месяц ===== */
+  .month-grid{
+    display:grid;
+    grid-template-columns:repeat(7, minmax(0, 1fr));
+    grid-template-rows:auto repeat(6, minmax(0, 1fr));
+    flex:1;
+    min-height:0;
+    height:100%;
+  }
+  .weekday{
+    text-align:center;padding:8px 0 4px;font-size:12px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.02em;
+  }
+  .day-cell{
+    border-top:1px solid var(--line);
+    border-right:1px solid var(--line);
+    min-height:0;
+    padding:4px 8px;
+    position:relative;
+    background:var(--surface);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    transition:background .18s var(--ease);
+  }
+  .day-cell:hover{background:#fafbff}
+  .day-cell:nth-child(7n){border-right:none}
+  .day-top{
+    display:flex;justify-content:flex-end;flex:0 0 auto;
+  }
+  .day-number{
+    display:inline-grid;place-items:center;
+    width:26px;height:26px;border-radius:50%;
+    font-size:13px;color:var(--text);
+    transition:background .18s var(--ease), color .18s var(--ease);
+  }
+  .day-cell:not(.today):hover .day-number{background:#e8eaed}
+  .day-cell.today .day-number{background:var(--today);color:#fff;font-weight:500}
+  .day-cell.other-month .day-number{color:#9aa0a6}
+
+  /* ===== События ===== */
+  .event-chip{
+    display:flex;align-items:center;gap:6px;
+    font-size:12px;line-height:16px;
+    padding:2px 8px;border-radius:6px;
+    margin-top:2px;
+    cursor:pointer;
+    min-width:0;
+    max-width:calc(100% - 6px);
+    margin-right:4px;
+    overflow:hidden;white-space:nowrap;
+    flex:0 0 auto;
+    transition:
+      background .18s var(--ease),
+      transform .14s var(--ease),
+      box-shadow .18s var(--ease),
+      color .18s var(--ease);
+    animation:chipIn .28s var(--ease-out) both;
+  }
+  @keyframes chipIn{
+    from{opacity:0; transform:translateY(3px) scale(.98)}
+    to{opacity:1; transform:none}
+  }
+  .event-chip:hover{
+    background:#eef0ff;
+    transform:translateY(-1px);
+    box-shadow:0 2px 6px rgba(60,64,67,.16);
+  }
+  .event-chip:active{transform:scale(.97)}
+  .event-chip .dot{
+    width:8px;height:8px;border-radius:50%;background:var(--event);flex:0 0 auto;
+    transition:transform .18s var(--ease);
+  }
+  .event-chip:hover .dot{transform:scale(1.2)}
+  .event-chip.solid{
+    background:var(--event);color:var(--event-text);
+    max-width:calc(100% - 8px);
+    margin-right:6px;
+  }
+  .event-chip.solid:hover{background:#6a77bd;color:#fff}
+  .event-chip.solid .dot{background:#fff}
+  .event-chip .label{
+    min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .more-link{
+    flex:0 0 auto;
+    margin-top:auto;
+    align-self:flex-start;
+    padding:2px 8px 4px 10px;
+    margin-left:4px;
+    margin-bottom:4px;
+    font-size:12px;color:var(--muted);
+    cursor:pointer;
+    border-radius:6px;white-space:nowrap;
+    transition:background .16s var(--ease), color .16s var(--ease);
+  }
+  .more-link:hover{background:#f1f3f4;color:var(--text)}
+
+  /* ===== Попапы ===== */
+  .day-popover, .event-popup{
+    opacity:0;
+    visibility:hidden;
+    transform:translateY(8px) scale(.96);
+    transform-origin:center top;
+    transition:
+      opacity .2s var(--ease-out),
+      transform .26s var(--ease-out),
+      visibility 0s linear .26s;
+  }
+  .day-popover{
+    position:fixed;z-index:60;
+    background:#eef3fb;
+    border-radius:24px;
+    box-shadow:0 8px 24px rgba(60,64,67,.25);
+    width:260px;max-height:420px;overflow:auto;
+    padding:16px;
+  }
+  .event-popup{
+    position:fixed;z-index:70;
+    background:var(--surface);border-radius:16px;
+    box-shadow:0 8px 28px rgba(60,64,67,.3);
+    width:380px;max-width:calc(100vw - 24px);padding:20px;
+  }
+  .day-popover.open, .event-popup.open{
+    opacity:1;
+    visibility:visible;
+    transform:translateY(0) scale(1);
+    transition:
+      opacity .2s var(--ease-out),
+      transform .26s var(--ease-out),
+      visibility 0s;
+  }
+
+  .popover-head{display:flex;justify-content:flex-end;margin-bottom:-10px}
+  .popover-close{
+    border:none;background:transparent;font-size:16px;color:var(--muted);
+    width:28px;height:28px;border-radius:50%;
+    transition:background .16s var(--ease), transform .12s var(--ease);
+  }
+  .popover-close:hover{background:rgba(0,0,0,.06)}
+  .popover-close:active{transform:scale(.85)}
+  .popover-weekday{text-align:center;font-size:12px;color:var(--muted);text-transform:uppercase}
+  .popover-day{text-align:center;font-size:28px;margin-bottom:12px}
+  .popover-event{
+    display:flex;gap:8px;align-items:flex-start;font-size:13px;
+    padding:6px 4px;border-radius:8px;cursor:pointer;
+    transition:background .16s var(--ease), transform .12s var(--ease);
+  }
+  .popover-event:hover{background:rgba(121,134,203,.12)}
+  .popover-event:active{transform:scale(.98)}
+  .popover-event .dot{width:8px;height:8px;border-radius:50%;background:var(--event);margin-top:5px;flex:0 0 auto}
+  .popover-event .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ===== Неделя / день ===== */
+  .week-header{
+    flex:0 0 auto;
+    display:grid;grid-template-columns:56px repeat(7,1fr);
+    border-bottom:1px solid var(--line);
+  }
+  .week-head-empty{}
+  .week-day-head{text-align:center;padding:8px 0 10px}
+  .week-day-head .wd{font-size:12px;color:var(--muted);text-transform:uppercase}
+  .week-day-head .dn{font-size:26px;margin-top:2px;transition:transform .2s var(--ease)}
+  .week-day-head.today .wd{color:var(--today)}
+  .week-day-head.today .dn{
+    background:var(--today);color:#fff;border-radius:50%;
+    width:44px;height:44px;display:inline-grid;place-items:center;font-size:24px;
+  }
+  .week-body{
+    display:grid;grid-template-columns:56px repeat(7,1fr);
+    position:relative;
+    min-height:0;
+    flex:1;
+  }
+  .time-col{position:relative}
+  .time-slot{
+    height:48px;font-size:11px;color:var(--muted);text-align:right;
+    padding:2px 6px 0 0;border-top:1px solid transparent;
+  }
+  .day-col{position:relative;border-left:1px solid var(--line)}
+  .hour-line{height:48px;border-top:1px solid #eceff1;transition:background .15s var(--ease)}
+  .day-col:hover .hour-line{background:#fafbff}
+  .week-event{
+    position:absolute;
+    left:2px;
+    right:2px;
+    background:var(--event);color:var(--event-text);
+    border-radius:6px;padding:2px 6px;font-size:12px;
+    overflow:hidden;cursor:pointer;
+    transition:transform .16s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
+    animation:chipIn .28s var(--ease-out) both;
+  }
+  .week-event:hover{
+    transform:scale(1.02);
+    box-shadow:0 4px 12px rgba(60,64,67,.25);
+    background:#6a77bd;
+    z-index:5;
+  }
+  .week-event:active{transform:scale(.98)}
+  .now-line{
+    position:absolute;left:0;right:0;height:0;border-top:2px solid #ea4335;z-index:10;
+  }
+  .now-line::before{
+    content:"";position:absolute;left:-4px;top:-5px;
+    width:8px;height:8px;border-radius:50%;background:#ea4335;
+  }
+  .all-day-row{
+    flex:0 0 auto;
+    display:grid;grid-template-columns:56px repeat(7,1fr);
+    border-bottom:1px solid var(--line);min-height:28px;
+  }
+  .all-day-label{font-size:11px;color:var(--muted);padding:4px 6px;text-align:right}
+  .all-day-cell{position:relative;padding:2px 4px;min-height:28px}
+
+  /* ===== Расписание ===== */
+  .agenda{padding:8px 0}
+  .agenda-group{display:grid;grid-template-columns:56px 1fr;padding:4px 0}
+  .agenda-date{
+    font-size:12px;color:var(--muted);text-align:center;padding-top:4px;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  .agenda-date .num{font-size:20px;color:var(--text)}
+  .agenda-date.today .num{
+    background:var(--today);color:#fff;width:34px;height:34px;border-radius:50%;
+    display:grid;place-items:center;font-size:18px;
+  }
+  .agenda-items{display:flex;flex-direction:column}
+  .agenda-row{
+    display:flex;align-items:center;gap:12px;padding:10px 8px;
+    border-top:1px solid var(--line);cursor:pointer;
+    transition:background .16s var(--ease), transform .12s var(--ease), padding-left .2s var(--ease);
+  }
+  .agenda-row:hover{background:#f8f9fa;padding-left:14px}
+  .agenda-row:active{transform:scale(.995)}
+  .agenda-time{width:110px;font-size:13px;color:var(--muted);flex:0 0 auto}
+  .agenda-dot{width:8px;height:8px;border-radius:50%;background:var(--event);flex:0 0 auto}
+  .agenda-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .agenda-summary{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 8px;border-top:1px solid var(--line);font-size:13px;
+  }
+  .agenda-summary a{color:var(--today);text-decoration:none}
+
+  /* ===== Содержимое попапа события ===== */
+  .event-popup .close{
+    position:absolute;top:8px;right:8px;border:none;background:transparent;
+    font-size:20px;color:var(--muted);width:36px;height:36px;border-radius:50%;
+    transition:background .16s var(--ease), transform .12s var(--ease);
+  }
+  .event-popup .close:hover{background:#f1f3f4}
+  .event-popup .close:active{transform:scale(.85)}
+  .event-popup h2{font-size:20px;font-weight:400;margin:0 0 4px;padding-right:32px}
+  .event-popup .when{font-size:13px;color:var(--muted);margin-bottom:16px}
+  .event-popup .desc{font-size:13px;line-height:1.5;white-space:pre-wrap;color:#3c4043}
+  .event-popup .popup-actions{
+    display:flex;justify-content:space-between;margin-top:18px;
+    border-top:1px solid var(--line);padding-top:12px;font-size:13px;
+  }
+  .event-popup .popup-actions a{
+    color:var(--today);text-decoration:none;display:flex;gap:6px;align-items:center;
+    transition:opacity .16s var(--ease), transform .12s var(--ease);
+  }
+  .event-popup .popup-actions a:hover{opacity:.8}
+  .event-popup .popup-actions a:active{transform:scale(.95)}
+
+  /* ===== Мини-календарь ===== */
+  .mini-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .mini-head > div{display:flex;align-items:center;gap:2px}
+  .mini-title{font-size:16px}
+  .mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .mini-wd{font-size:11px;color:var(--muted);text-align:center;padding:4px 0}
+  .mini-day{
+    width:32px;height:32px;
+    margin:0 auto;
+    display:grid;place-items:center;
+    padding:0;
+    font-size:13px;border-radius:50%;cursor:pointer;
+    transition:background .16s var(--ease), transform .12s var(--ease), color .16s var(--ease);
+  }
+  .mini-day:hover{background:#f1f3f4;transform:scale(1.08)}
+  .mini-day:active{transform:scale(.92)}
+  .mini-day.other{color:#9aa0a6}
+  .mini-day.today{background:var(--today);color:#fff}
+  .mini-day.today:hover{background:#1669d1}
+
+  /* ===== Футер ===== */
+  .footer{
+    flex:0 0 auto;
+    margin-top:auto;
+    display:flex;justify-content:space-between;align-items:flex-end;
+    padding:12px 16px 8px;font-size:12px;color:var(--muted);
+  }
+  .footer .title{font-size:13px;color:var(--text);margin-bottom:2px}
+  .footer a{color:var(--today);text-decoration:none}
+  .footer .brand{font-size:14px;display:flex;gap:4px}
+
+  .agenda-day-grid{
+    border-bottom:1px solid var(--line);
+    margin-bottom:8px;
+  }
+</style>
 </head>
 <body>
-    <h1>Привет, мир!</h1>
+
+<!-- ===== Верхняя панель ===== -->
+<header class="topbar">
+  <button class="btn-today" id="btnToday">Сегодня</button>
+  <div class="nav-arrows">
+    <button class="icon-btn" id="btnPrev" title="Назад">‹</button>
+    <button class="icon-btn" id="btnNext" title="Вперёд">›</button>
+  </div>
+
+  <div class="title-wrap">
+    <button class="date-title" id="dateTitle">
+      <span id="dateTitleText">Декабрь 2026</span>
+      <span class="arrow">▾</span>
+    </button>
+    <div class="mini-calendar" id="miniCalendar"></div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="title-wrap">
+    <button class="view-btn" id="viewBtn">
+      <span id="viewBtnText">Месяц</span>
+      <span class="arrow">▾</span>
+    </button>
+    <div class="dropdown" id="viewMenu">
+      <div class="dropdown-item" data-view="agenda">Расписание</div>
+      <div class="dropdown-item" data-view="week">Неделя</div>
+      <div class="dropdown-item" data-view="month">Месяц</div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== Основная область ===== -->
+<main class="main">
+  <div class="calendar-surface" id="surface"></div>
+</main>
+
+<!-- ===== Футер ===== -->
+<footer class="footer">
+  <div>
+    <div class="title">Календарь</div>
+    <div>Часовой пояс: локальный (браузер)</div>
+    <a href="#" onclick="return false">Добавить в Календарь</a>
+  </div>
+  <div class="brand"><span>Календарь</span></div>
+</footer>
+
+<!-- ===== Попап события ===== -->
+<div class="event-popup" id="eventPopup">
+  <button class="close" id="eventPopupClose">×</button>
+  <h2 id="epTitle"></h2>
+  <div class="when" id="epWhen"></div>
+  <div class="desc" id="epDesc"></div>
+  <div class="popup-actions">
+    <a href="#" onclick="return false">Открыть</a>
+    <a href="#" onclick="return false">Копировать</a>
+  </div>
+</div>
+
+<!-- ===== Мини-панель дня ===== -->
+<div class="day-popover" id="dayPopover">
+  <div class="popover-head"><button class="popover-close" id="dayPopoverClose">×</button></div>
+  <div class="popover-weekday" id="dpWeekday"></div>
+  <div class="popover-day" id="dpDay"></div>
+  <div id="dpEvents"></div>
+</div>
+
+<script>
+/* =========================================================
+   ДАННЫЕ (демо)
+   ========================================================= */
+const EVENTS = [
+  {id:1,  title:"HPSS Archive Degraded", start:"2026-12-01T12:42", end:"2026-12-01T13:30", desc:"Архив HPSS работает в деградированном режиме."},
+  {id:2,  title:"Perlmutter - Degraded", start:"2026-12-02T08:30", end:"2026-12-02T09:30", desc:"Часть узлов Perlmutter недоступна."},
+  {id:3,  title:"Intermittent slowness accessing files on Perlmutter Scratch", start:"2026-12-02T10:30", end:"2026-12-02T12:00", desc:"Периодические задержки доступа к файлам."},
+  {id:4,  title:"ThinLinc unavailable due to maintenance", start:"2026-12-04T10:00", end:"2026-12-04T11:00", desc:"Сервис ThinLinc недоступен."},
+  {id:5,  title:"HPSS Archive Degraded", start:"2026-12-06T09:00", end:"2026-12-06T18:00", desc:"Архив HPSS работает в деградированном режиме."},
+  {id:6,  title:"Rolling Reboot of Perlmutter", start:"2026-12-08T11:00", end:"2026-12-08T17:43", desc:"Login nodes will be rebooted to apply updates. Perlmutter Scratch, CFS, Homes and Global Common file systems, as well as the login nodes and batch system will be available during this maintenance."},
+  {id:7,  title:"Perlmutter - Degraded", start:"2026-12-08T13:55", end:"2026-12-08T14:55", desc:"Часть узлов недоступна."},
+  {id:8,  title:"HPSS Archive - Planned Maintenance", start:"2026-12-09T09:00", end:"2026-12-09T17:00", desc:"Плановые работы."},
+  {id:9,  title:"Spin - Maintenance", start:"2026-12-10T10:00", end:"2026-12-10T12:00", desc:"Плановые работы Spin."},
+  {id:10, title:"ThinLinc - Maintenance", start:"2026-12-10T10:00", end:"2026-12-10T11:30", desc:"Плановые работы ThinLinc."},
+  {id:11, title:"ThinLinc - Maintenance", start:"2026-12-11T09:00", end:"2026-12-11T10:00", desc:"Плановые работы ThinLinc."},
+  {id:12, title:"Rolling Reboot of Perlmutter", start:"2026-12-11T12:00", end:"2026-12-11T16:00", desc:"Плановые работы."},
+  {id:13, title:"MongoDB service on mor...", start:"2026-12-12T21:20", end:"2026-12-12T22:20", desc:"Плановые работы MongoDB."},
+  {id:14, title:"Spin, jupyter.nersc.gov, and...", start:"2026-12-14T06:10", end:"2026-12-14T08:00", desc:"Плановые работы."},
+  {id:15, title:"Delays accessing Commu...", start:"2026-12-14T06:10", end:"2026-12-14T07:30", desc:"Задержки доступа."},
+  {id:16, title:"Data Transfer Nodes - Planned Maintenance", start:"2026-12-16T06:00", end:"2026-12-16T08:00", desc:"Плановые работы."},
+  {id:17, title:"Perlmutter Monthly Maintenance", start:"2026-12-16T06:00", end:"2026-12-16T08:00", desc:"Ежемесячное обслуживание."},
+  {id:18, title:"Science Databases - MongoDB", start:"2026-12-16T09:00", end:"2026-12-16T10:00", desc:"Обновление БД."},
+  {id:19, title:"Authentication - Planned Maintenance", start:"2026-12-16T09:00", end:"2026-12-16T11:00", desc:"Плановые работы аутентификации."},
+  {id:20, title:"iris.nersc.gov - Planned Maintenance", start:"2026-12-16T09:00", end:"2026-12-16T10:00", desc:"Плановые работы."},
+  {id:21, title:"Superfacility API - Planned Maintenance", start:"2026-12-16T09:00", end:"2026-12-16T11:00", desc:"Плановые работы."},
+  {id:22, title:"HPSS Archive - Planned Maintenance", start:"2026-12-16T09:00", end:"2026-12-16T17:00", desc:"Плановые работы архива."},
+  {id:23, title:"Registry - Planned Maintenance", start:"2026-12-16T09:00", end:"2026-12-16T10:00", desc:"Плановые работы."},
+  {id:24, title:"Spin Workloads", start:"2026-12-16T18:00", end:"2026-12-16T20:00", desc:"Плановые работы."},
+  {id:25, title:"Data Transfer Nodes - Planned Maintenance", start:"2026-12-17T08:30", end:"2026-12-17T10:00", desc:"Плановые работы."},
+  {id:26, title:"Spin Workloads (planned)", start:"2026-12-17T09:00", end:"2026-12-17T11:00", desc:"Плановые работы."},
+  {id:27, title:"Perlmutter - Large-scale runs", start:"2026-12-21T18:00", end:"2026-12-22T06:00", desc:"Крупномасштабные запуски."},
+  {id:28, title:"Perlmutter - Planned Maintenance", start:"2027-01-11T06:00", end:"2027-01-15T22:00", desc:"Плановое обслуживание, 5 дней."},
+  {id:29, title:"Science Databases - MySQL, PostgreSQL", start:"2027-01-13T09:00", end:"2027-01-13T16:00", desc:"Плановые работы БД."}
+];
+
+/* =========================================================
+   СОСТОЯНИЕ
+   ========================================================= */
+const state = {
+  view: "month",
+  cursor: new Date(2026, 11, 23),
+  today: new Date(2026, 11, 23),
+};
+
+const MONTHS = ["Январь","Февраль","Март","Апрель","Май","Июнь",
+                "Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const WEEKDAYS_SHORT = ["вс","пн","вт","ср","чт","пт","сб"];
+
+/* =========================================================
+   УТИЛИТЫ
+   ========================================================= */
+function sameDay(a,b){
+  return a.getFullYear()===b.getFullYear() &&
+         a.getMonth()===b.getMonth() &&
+         a.getDate()===b.getDate();
+}
+function startOfWeek(d){
+  const x = new Date(d);
+  x.setHours(0,0,0,0);
+  x.setDate(x.getDate() - x.getDay());
+  return x;
+}
+function addDays(d,n){
+  const x = new Date(d); x.setDate(x.getDate()+n); return x;
+}
+function pad(n){ return String(n).padStart(2,"0"); }
+function fmtTime(d){ return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtDateRu(d){ return `${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()} ${d.getFullYear()}`; }
+function fmtWeekdayRu(d){
+  const names=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+  return names[d.getDay()];
+}
+function parseLocal(s){
+  const [datePart, timePart="00:00"] = s.split("T");
+  const [y,m,d] = datePart.split("-").map(Number);
+  const [hh,mm] = timePart.split(":").map(Number);
+  return new Date(y, m-1, d, hh, mm);
+}
+function eventsForDay(day){
+  return EVENTS
+    .map(e => ({...e, _start: parseLocal(e.start), _end: parseLocal(e.end)}))
+    .filter(e => sameDay(e._start, day))
+    .sort((a,b) => a._start - b._start);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+function restartViewEnter(el){
+  el.classList.remove("view-enter");
+  void el.offsetWidth;
+  el.classList.add("view-enter");
+}
+
+/* =========================================================
+   РЕНДЕР: МЕСЯЦ
+   ========================================================= */
+function renderMonth(){
+  const y = state.cursor.getFullYear();
+  const m = state.cursor.getMonth();
+  const first = new Date(y,m,1);
+  const start = startOfWeek(first);
+
+  let html = `<div class="month-grid">`;
+  ["вс","пн","вт","ср","чт","пт","сб"].forEach(wd=>{
+    html += `<div class="weekday">${wd}</div>`;
+  });
+
+  for(let i=0;i<42;i++){
+    const day = addDays(start,i);
+    const inMonth = day.getMonth()===m;
+    const isToday = sameDay(day, state.today);
+    const evs = eventsForDay(day);
+
+    // Если событий 3 и больше — показываем только первое + строку "Ещё N"
+    const visible = evs.length >= 3 ? evs.slice(0, 1) : evs;
+    const more = evs.length - visible.length;
+
+    html += `<div class="day-cell ${inMonth?"":"other-month"} ${isToday?"today":""}" data-day="${day.toISOString()}">`;
+    html += `<div class="day-top"><span class="day-number">${day.getDate()}</span></div>`;
+
+    visible.forEach((ev, idx)=>{
+      const multi = !sameDay(ev._start, ev._end);
+      html += `<div class="event-chip ${multi?"solid":""}" data-event="${ev.id}" style="animation-delay:${idx*30}ms">
+        <span class="dot"></span>
+        <span class="label">${fmtTime(ev._start)} ${escapeHtml(ev.title)}</span>
+      </div>`;
+    });
+    if(more > 0){
+      html += `<div class="more-link" data-more="${day.toISOString()}">Ещё ${more}</div>`;
+    }
+    html += `</div>`;
+  }
+  html += `</div>`;
+
+  const surf = document.getElementById("surface");
+  surf.innerHTML = html;
+  restartViewEnter(surf);
+}
+
+/* =========================================================
+   РЕНДЕР: НЕДЕЛЯ
+   ========================================================= */
+function renderWeek(){
+  const start = startOfWeek(state.cursor);
+  const days = [];
+  for(let i=0;i<7;i++) days.push(addDays(start,i));
+
+  let html = `<div class="week-header"><div class="week-head-empty"></div>`;
+  days.forEach(d=>{
+    const isToday = sameDay(d, state.today);
+    html += `<div class="week-day-head ${isToday?"today":""}">
+      <div class="wd">${WEEKDAYS_SHORT[d.getDay()]}</div>
+      <div class="dn">${d.getDate()}</div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="all-day-row"><div class="all-day-label">Весь день</div>`;
+  days.forEach(d=>{
+    const evs = eventsForDay(d).filter(e=>e.allDay);
+    html += `<div class="all-day-cell">`;
+    evs.forEach(ev=>{
+      html += `<div class="event-chip solid" data-event="${ev.id}"><span class="dot"></span><span class="label">${escapeHtml(ev.title)}</span></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="week-body"><div class="time-col">`;
+  for(let h=0;h<24;h++){
+    html += `<div class="time-slot">${h===0?"":pad(h)+":00"}</div>`;
+  }
+  html += `</div>`;
+
+  days.forEach((d,colIdx)=>{
+    html += `<div class="day-col" data-col="${colIdx}">`;
+    for(let h=0;h<24;h++){
+      html += `<div class="hour-line"></div>`;
+    }
+    const evs = eventsForDay(d).filter(e=>!e.allDay);
+    evs.forEach((ev, idx)=>{
+      const startMin = ev._start.getHours()*60 + ev._start.getMinutes();
+      const endMin   = ev._end.getHours()*60 + ev._end.getMinutes();
+      const top = (startMin/60)*48;
+      const height = Math.max(20, ((endMin-startMin)/60)*48);
+      html += `<div class="week-event" data-event="${ev.id}" style="top:${top}px;height:${height}px;animation-delay:${idx*30}ms">
+        ${escapeHtml(ev.title)}
+      </div>`;
+    });
+    if(sameDay(d, state.today)){
+      const now = state.today.getHours()*60 + state.today.getMinutes();
+      const top = (now/60)*48;
+      html += `<div class="now-line" style="top:${top}px"></div>`;
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  const surf = document.getElementById("surface");
+  surf.innerHTML = html;
+  restartViewEnter(surf);
+}
+
+/* =========================================================
+   РЕНДЕР: РАСПИСАНИЕ
+   ========================================================= */
+function renderAgenda(){
+  const start = new Date(state.cursor);
+  start.setHours(0,0,0,0);
+  const end = addDays(start, 60);
+
+  let html = `<div class="agenda">`;
+
+  const firstDayEvents = eventsForDay(start);
+  html += `<div class="agenda-group">
+    <div class="agenda-date ${sameDay(start, state.today)?"today":""}">
+      <div class="num">${start.getDate()}</div>
+      <div>${WEEKDAYS_SHORT[start.getDay()].toUpperCase()}, ${MONTHS[start.getMonth()].slice(0,3).toUpperCase()}</div>
+    </div>
+    <div class="agenda-items">`;
+  if(firstDayEvents.length===0){
+    html += `<div class="agenda-row" style="cursor:default;opacity:.55">
+      <span class="agenda-title">Нет событий</span>
+    </div>`;
+  } else {
+    firstDayEvents.forEach(ev=>{
+      const timeStr = ev.allDay ? "Весь день" : fmtTime(ev._start);
+      html += `<div class="agenda-row" data-event="${ev.id}">
+        <span class="agenda-dot"></span>
+        <span class="agenda-time">${timeStr}</span>
+        <span class="agenda-title">${escapeHtml(ev.title)}</span>
+      </div>`;
+    });
+  }
+  html += `</div></div>`;
+
+  for(let offset=1; offset<=60; offset++){
+    const d = addDays(start, offset);
+    if(d > end) break;
+
+    const dEvents = eventsForDay(d);
+    if(dEvents.length===0) continue;
+
+    const isToday = sameDay(d, state.today);
+    html += `<div class="agenda-group">
+      <div class="agenda-date ${isToday?"today":""}">
+        <div class="num">${d.getDate()}</div>
+        <div>${WEEKDAYS_SHORT[d.getDay()].toUpperCase()}, ${MONTHS[d.getMonth()].slice(0,3).toUpperCase()}</div>
+      </div>
+      <div class="agenda-items">`;
+    dEvents.forEach(ev=>{
+      const timeStr = ev.allDay ? "Весь день" : fmtTime(ev._start);
+      html += `<div class="agenda-row" data-event="${ev.id}">
+        <span class="agenda-dot"></span>
+        <span class="agenda-time">${timeStr}</span>
+        <span class="agenda-title">${escapeHtml(ev.title)}</span>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  html += `<div class="agenda-summary">
+    <span>Расписание до ${fmtDateRu(end)}.</span>
+    <a href="#" onclick="return false">Позже</a>
+  </div>`;
+  html += `</div>`;
+
+  const surf = document.getElementById("surface");
+  surf.innerHTML = html;
+  restartViewEnter(surf);
+}
+
+/* =========================================================
+   ОБЩИЙ РЕНДЕР
+   ========================================================= */
+function render(){
+  const titleEl = document.getElementById("dateTitleText");
+  if(state.view==="month"){
+    titleEl.textContent = `${MONTHS[state.cursor.getMonth()]} ${state.cursor.getFullYear()}`;
+  } else if(state.view==="week"){
+    const s = startOfWeek(state.cursor);
+    const e = addDays(s,6);
+    const sameMonth = s.getMonth()===e.getMonth();
+    titleEl.textContent = sameMonth
+      ? `${MONTHS[s.getMonth()]} ${s.getFullYear()}`
+      : `${s.getDate()} ${MONTHS[s.getMonth()].slice(0,3)} – ${e.getDate()} ${MONTHS[e.getMonth()].slice(0,3)} ${e.getFullYear()}`;
+  } else {
+    titleEl.textContent = `${MONTHS[state.cursor.getMonth()]} ${state.cursor.getFullYear()}`;
+  }
+
+  document.getElementById("viewBtnText").textContent =
+    state.view==="month" ? "Месяц" : state.view==="week" ? "Неделя" : "Расписание";
+
+  if(state.view==="month") renderMonth();
+  else if(state.view==="week") renderWeek();
+  else renderAgenda();
+
+  bindSurfaceEvents();
+}
+
+/* =========================================================
+   ОБРАБОТЧИКИ ПОВЕРХНОСТИ
+   ========================================================= */
+function bindSurfaceEvents(){
+  document.querySelectorAll("[data-event]").forEach(el=>{
+    el.addEventListener("click", ev=>{
+      ev.stopPropagation();
+      const id = Number(el.dataset.event);
+      const evObj = EVENTS.find(e=>e.id===id);
+      if(!evObj) return;
+
+      // В расписании строка широкая — привязываем попап к узкому дочернему элементу
+      let anchor = el;
+      if(el.classList.contains("agenda-row")){
+        anchor = el.querySelector(".agenda-title") || el.querySelector(".agenda-time") || el;
+      }
+
+      openEventPopup(evObj, anchor, ev.clientX, ev.clientY);
+    });
+  });
+
+  document.querySelectorAll("[data-more]").forEach(el=>{
+    el.addEventListener("click", ev=>{
+      ev.stopPropagation();
+      const iso = el.dataset.more;
+      const d = new Date(iso);
+      openDayPopover(d, ev.clientX, ev.clientY);
+    });
+  });
+}
+
+/* =========================================================
+   НАВИГАЦИЯ
+   ========================================================= */
+document.getElementById("btnToday").addEventListener("click", ()=>{
+  state.cursor = new Date(state.today);
+  render();
+});
+document.getElementById("btnPrev").addEventListener("click", ()=>{
+  if(state.view==="month"){
+    state.cursor = new Date(state.cursor.getFullYear(), state.cursor.getMonth()-1, 1);
+  } else if(state.view==="week"){
+    state.cursor = addDays(state.cursor, -7);
+  } else {
+    state.cursor = addDays(state.cursor, -1);
+  }
+  render();
+});
+document.getElementById("btnNext").addEventListener("click", ()=>{
+  if(state.view==="month"){
+    state.cursor = new Date(state.cursor.getFullYear(), state.cursor.getMonth()+1, 1);
+  } else if(state.view==="week"){
+    state.cursor = addDays(state.cursor, 7);
+  } else {
+    state.cursor = addDays(state.cursor, 1);
+  }
+  render();
+});
+
+/* =========================================================
+   МЕНЮ ВИДОВ
+   ========================================================= */
+const viewMenu = document.getElementById("viewMenu");
+const viewBtn = document.getElementById("viewBtn");
+viewBtn.addEventListener("click", e=>{
+  e.stopPropagation();
+  const open = viewMenu.classList.toggle("open");
+  viewBtn.classList.toggle("open", open);
+});
+viewMenu.addEventListener("click", e=>{
+  const item = e.target.closest(".dropdown-item");
+  if(!item) return;
+  state.view = item.dataset.view;
+  viewMenu.classList.remove("open");
+  viewBtn.classList.remove("open");
+  render();
+});
+document.addEventListener("click", ()=>{
+  viewMenu.classList.remove("open");
+  viewBtn.classList.remove("open");
+});
+
+/* =========================================================
+   МИНИ-КАЛЕНДАРЬ
+   ========================================================= */
+const miniCal = document.getElementById("miniCalendar");
+const dateTitleBtn = document.getElementById("dateTitle");
+dateTitleBtn.addEventListener("click", e=>{
+  e.stopPropagation();
+  const open = miniCal.classList.toggle("open");
+  dateTitleBtn.classList.toggle("open", open);
+  if(open) renderMiniCalendar();
+});
+miniCal.addEventListener("click", e=> e.stopPropagation());
+document.addEventListener("click", ()=>{
+  miniCal.classList.remove("open");
+  dateTitleBtn.classList.remove("open");
+});
+
+function renderMiniCalendar(){
+  const y = state.cursor.getFullYear();
+  const m = state.cursor.getMonth();
+  const first = new Date(y,m,1);
+  const start = startOfWeek(first);
+
+  let html = `<div class="mini-head">
+    <div class="mini-title">${MONTHS[m]} ${y}</div>
+    <div>
+      <button class="icon-btn" id="miniPrev">‹</button>
+      <button class="icon-btn" id="miniNext">›</button>
+    </div>
+  </div>`;
+  html += `<div class="mini-grid">`;
+  ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"].forEach(wd=>{
+    html += `<div class="mini-wd">${wd}</div>`;
+  });
+  for(let i=0;i<42;i++){
+    const d = addDays(start,i);
+    const inMonth = d.getMonth()===m;
+    const isToday = sameDay(d, state.today);
+    html += `<div class="mini-day ${inMonth?"":"other"} ${isToday?"today":""}" data-date="${d.toISOString()}">${d.getDate()}</div>`;
+  }
+  html += `</div>`;
+  miniCal.innerHTML = html;
+
+  miniCal.querySelector("#miniPrev").addEventListener("click", e=>{
+    e.stopPropagation();
+    state.cursor = new Date(y, m-1, 1);
+    renderMiniCalendar();
+  });
+  miniCal.querySelector("#miniNext").addEventListener("click", e=>{
+    e.stopPropagation();
+    state.cursor = new Date(y, m+1, 1);
+    renderMiniCalendar();
+  });
+  miniCal.querySelectorAll(".mini-day").forEach(el=>{
+    el.addEventListener("click", e=>{
+      e.stopPropagation();
+      const d = new Date(el.dataset.date);
+      state.cursor = d;
+
+      eventPopup.classList.remove("open");
+      dayPopover.classList.remove("open");
+
+      miniCal.classList.remove("open");
+      dateTitleBtn.classList.remove("open");
+      render();
+    });
+  });
+}
+
+/* =========================================================
+   ПОПАПЫ
+   ========================================================= */
+const eventPopup = document.getElementById("eventPopup");
+const dayPopover = document.getElementById("dayPopover");
+
+document.getElementById("eventPopupClose").addEventListener("click", ()=>{
+  eventPopup.classList.remove("open");
+});
+document.getElementById("dayPopoverClose").addEventListener("click", ()=>{
+  dayPopover.classList.remove("open");
+});
+
+function openDayPopover(d, x, y){
+  document.getElementById("dpWeekday").textContent = WEEKDAYS_SHORT[d.getDay()].toUpperCase();
+  document.getElementById("dpDay").textContent = d.getDate();
+
+  const evs = eventsForDay(d);
+  const box = document.getElementById("dpEvents");
+  box.innerHTML = evs.map((ev, idx)=>`
+    <div class="popover-event" data-event="${ev.id}" style="animation-delay:${idx*30}ms">
+      <span class="dot"></span>
+      <span class="txt">${fmtTime(ev._start)} ${escapeHtml(ev.title)}</span>
+    </div>
+  `).join("");
+
+  dayPopover.classList.add("open");
+  const rect = dayPopover.getBoundingClientRect();
+  let left = x - rect.width/2;
+  let top = y + 12;
+  left = Math.max(8, Math.min(left, window.innerWidth - rect.width - 8));
+  if(top + rect.height > window.innerHeight - 8){
+    top = y - rect.height - 12;
+  }
+  dayPopover.style.left = left + "px";
+  dayPopover.style.top = Math.max(8, top) + "px";
+
+  box.querySelectorAll("[data-event]").forEach(el=>{
+    el.addEventListener("click", ev2=>{
+      ev2.stopPropagation();
+      const id = Number(el.dataset.event);
+      const evObj = EVENTS.find(e=>e.id===id);
+      if(evObj){
+        // НЕ закрываем dayPopover — окно описания открывается поверх него
+        openEventPopup(evObj, el, ev2.clientX, ev2.clientY);
+      }
+    });
+  });
+}
+
+function openEventPopup(ev, el, x, y){
+  const s = parseLocal(ev.start);
+  const e = parseLocal(ev.end);
+  document.getElementById("epTitle").textContent = ev.title;
+
+  let when = `${fmtWeekdayRu(s)}, ${fmtDateRu(s)}`;
+  if(!sameDay(s,e)){
+    when += ` – ${fmtDateRu(e)}`;
+  } else {
+    when += ` · ${fmtTime(s)}–${fmtTime(e)}`;
+  }
+  document.getElementById("epWhen").textContent = when;
+  document.getElementById("epDesc").textContent = ev.desc || "";
+
+  // Перезапуск анимации появления (важно при переключении между событиями)
+  eventPopup.style.transition = "none";
+  eventPopup.classList.remove("open");
+  void eventPopup.offsetWidth;
+  eventPopup.style.transition = "";
+  void eventPopup.offsetWidth;
+  eventPopup.classList.add("open");
+
+  const popupRect = eventPopup.getBoundingClientRect();
+  const gap = 12;
+  let left, top;
+
+  if(el && el.getBoundingClientRect){
+    const r = el.getBoundingClientRect();
+    left = r.right + gap;
+    top  = r.top;
+
+    if(left + popupRect.width > window.innerWidth - 8){
+      left = r.left - popupRect.width - gap;
+    }
+    if(left < 8) left = 8;
+    if(top + popupRect.height > window.innerHeight - 8){
+      top = window.innerHeight - popupRect.height - 8;
+    }
+    if(top < 8) top = 8;
+  } else {
+    left = Math.round((window.innerWidth - popupRect.width) / 2);
+    top  = Math.round((window.innerHeight - popupRect.height) / 2);
+  }
+
+  eventPopup.style.left = left + "px";
+  eventPopup.style.top  = top + "px";
+}
+
+/* Закрытие попапов по клику вне них */
+document.addEventListener("click", ()=>{
+  dayPopover.classList.remove("open");
+  eventPopup.classList.remove("open");
+});
+[eventPopup, dayPopover].forEach(el=>{
+  el.addEventListener("click", e=> e.stopPropagation());
+});
+
+/* ===== Старт ===== */
+render();
+</script>
 </body>
 </html>
